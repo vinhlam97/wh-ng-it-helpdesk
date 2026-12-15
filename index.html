@@ -684,44 +684,55 @@ const TEM_CSS=`.tem{box-sizing:border-box;position:relative;font-family:Arial,He
 .tem.l{flex-direction:row;align-items:center}.tem.l .left{flex:none;display:flex;flex-direction:column;align-items:center}.tem.l .right{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}.tem.l .bl{text-align:left}`;
 const fdt3=()=>{const n=new Date();return `${pad2(n.getDate())}/${pad2(n.getMonth()+1)}/${n.getFullYear()} ${pad2(n.getHours())}:${pad2(n.getMinutes())}`};
 function temFit(root){root.querySelectorAll('[data-fit]').forEach(el=>{let f=+el.dataset.max;const mn=+el.dataset.min;el.style.fontSize=f+'pt';let g=90;while((el.scrollHeight>el.clientHeight+0.6||el.scrollWidth>el.clientWidth+0.6)&&f>mn&&g-->0){f-=0.25;el.style.fontSize=f+'pt'}})}
-function temSpec(W,H){const land=W>H*1.05,f=+(land?Math.min(W/75,H/50):Math.min(W/50,H/75)).toFixed(3),pad=+(2.5*f).toFixed(2);
-const Q=+(land?Math.min((H-2*pad)*0.64,(W-2*pad)*0.42):Math.min((W-2*pad)*0.74,(H-2*pad)*0.47)).toFixed(1),gap=+(3*f).toFixed(1),skh=+(7*f).toFixed(1),lbH=3.9*f;
-const nmh=land?H-2*pad-2*lbH-skh-0.6*f:H-2*pad-Q-4*f-2*lbH-skh-1.2*f;return{W,H,land,f,pad,Q,gap,skh,nmh:+Math.max(nmh,6).toFixed(1)}}
-function infoText(d){const L=['THÔNG TIN THIẾT BỊ'],add=(k,v)=>{if(v)L.push(k+': '+v)};add('Tên',d.tenTB);add('Trạng thái',d.status);add('SKU',d.sku);add('Seri',d.seri);add('Nhóm',d.nhom?gname(d.nhom):'');add('Phương án',d.phuongAn);add('Người sửa/NCC',d.ncc);add('Kho chuyển về',d.khoHu);add('Ngày giờ nhận',fdt2(d.ngayNhan,d.gioNhan));add('Kho đang giữ',d.khoGiu);if(d.ngayTra)add('Ngày giờ trả',fdt2(d.ngayTra,d.gioTra));if(d.linkTask)add('Task',taskId(d.linkTask)||d.linkTask);
-const it=(d.items||[]).filter(i=>i.name).map(i=>'- '+i.name);if(it.length){L.push('Hạng mục sửa chữa:');L.push(...it)}add('Ghi chú',String(d.moTa||'').replace(/\s+/g,' ').slice(0,300));L.push('In lúc: '+fdt3());return L.join('\n')}
-function qrInfo(d){let dd=d;for(let t=0;t<3;t++){try{return qrSvg(infoText(dd),'L')}catch(x){dd={...dd,moTa:t===0?String(d.moTa||'').slice(0,60):'',items:(d.items||[]).slice(0,8)}}}return null}
-function temMarkup(d,sp,mode){const f=sp.f;let qrs,cd;
-if(mode==='info'){qrs=qrInfo(d)||'';cd='IN '+fdt3()}else{qrs=qrSvg(scanUrl(d.qr||''),'M');const c=d.qr||'';cd=c.slice(0,4).toUpperCase()+'-'+c.slice(4,8).toUpperCase()}
-const st=`width:${sp.W}mm;height:${sp.H}mm;padding:${sp.pad}mm;--f:${f};${sp.land?`gap:${sp.gap}mm;`:''}`;
+function temSpec(W,H,N,mode){const land=W>H*1.05,f=+(land?Math.min(W/75,H/50):Math.min(W/50,H/75)).toFixed(3),pad=+(2.5*f).toFixed(2),info=mode==='info';
+const Qm=land?(info?Math.min((H-2*pad)*0.92,(W-2*pad)*0.5):Math.min((H-2*pad)*0.64,(W-2*pad)*0.42)):(info?Math.min((W-2*pad)*0.92,(H-2*pad)*0.56):Math.min((W-2*pad)*0.74,(H-2*pad)*0.47));
+let m=Qm/N;const k=m/0.125,r=Math.round(k);if(r>=2&&Math.abs(r-k)/k<=0.06)m=r*0.125;const Q=+(m*N).toFixed(2),gap=+(3*f).toFixed(1),skh=+(7*f).toFixed(1),lbH=3.9*f;
+const nmh=land?H-2*pad-2*lbH-skh-0.6*f:H-2*pad-Q-4*f-2*lbH-skh-1.2*f;return{W,H,land,f,pad,Q,gap,skh,m:+m.toFixed(3),nmh:+Math.max(nmh,6).toFixed(1)}}
+function infoText(d,full){const cut=(t,n)=>{t=String(t||'').replace(/\s+/g,' ').trim();return t.length>n?t.slice(0,n-1)+'…':t},L=[],add=(k,v)=>{if(v)L.push(k+': '+v)};
+if(full){L.push('THÔNG TIN THIẾT BỊ');add('Tên',d.tenTB);add('Trạng thái',d.status);add('SKU',d.sku);add('Seri',d.seri);add('Nhóm',d.nhom?gname(d.nhom):'');add('Phương án',d.phuongAn);add('Người sửa/NCC',d.ncc);add('Kho chuyển về',d.khoHu);add('Ngày giờ nhận',fdt2(d.ngayNhan,d.gioNhan));add('Kho đang giữ',d.khoGiu);if(d.ngayTra)add('Ngày giờ trả',fdt2(d.ngayTra,d.gioTra));if(d.linkTask)add('Task',taskId(d.linkTask)||d.linkTask);
+const it=(d.items||[]).filter(i=>i.name).map(i=>'- '+i.name);if(it.length){L.push('Hạng mục sửa chữa:');L.push(...it)}add('Ghi chú',String(d.moTa||'').replace(/\s+/g,' ').slice(0,300));L.push('In lúc: '+fdt3())}
+else{add('Tên',cut(d.tenTB,32));add('SKU',d.sku);add('Seri',cut(d.seri,28));add('Trạng thái',d.status);add('Phương án',d.phuongAn);add('Người sửa',cut(d.ncc,18));add('Kho về',cut(d.khoHu,22));
+const it=(d.items||[]).filter(i=>i.name);if(it.length){L.push('Hạng mục:');it.slice(0,4).forEach(i=>L.push('- '+cut(i.name,22)));if(it.length>4)L.push('… +'+(it.length-4))}add('Ghi chú',cut(d.moTa,28));{const n=new Date();L.push('In '+pad2(n.getDate())+'/'+pad2(n.getMonth()+1)+' '+pad2(n.getHours())+':'+pad2(n.getMinutes()))}}
+return L.filter(x=>!/: $/.test(x)).join('\n')}
+const qrN=svg=>{const m=/viewBox="0 0 (\d+)/.exec(svg||'');return m?+m[1]-8:0};
+function qrInfo(d,full){let dd=d;for(let t=0;t<3;t++){const txt=infoText(dd,full);for(const ec of(full?['L']:['M','L'])){try{const svg=qrSvg(txt,ec);if(ec==='L'||qrN(svg)<=65)return svg}catch(x){}}dd={...dd,moTa:t===0?String(d.moTa||'').slice(0,60):'',items:(d.items||[]).slice(0,8)}}return null}
+function temMarkup(d,W,H,mode,full){let svg,cd;
+if(mode==='info'){svg=qrInfo(d,full)||'';cd='IN '+fdt3()}else{svg=qrSvg(scanUrl(d.qr||''),'M');const c=d.qr||'';cd=c.slice(0,4).toUpperCase()+'-'+c.slice(4,8).toUpperCase()}
+const N=(qrN(svg)||37)+8,sp=temSpec(W,H,N,mode),f=sp.f,st=`width:${sp.W}mm;height:${sp.H}mm;padding:${sp.pad}mm;--f:${f};${sp.land?`gap:${sp.gap}mm;`:''}`;
 const text=`<div class="bl"><div class="lb">Tên thiết bị</div><div class="nm" data-fit data-max="${(8.5*f).toFixed(2)}" data-min="${(3.5*f).toFixed(2)}" style="max-height:${sp.nmh}mm">${e(d.tenTB||'')}</div></div><div class="bl"><div class="lb">SKU</div><div class="sk" data-fit data-max="${(12.5*f).toFixed(2)}" data-min="${(6*f).toFixed(2)}" style="max-height:${sp.skh}mm">${e(d.sku)||'—'}</div></div>`;
-const q=`<div class="qr" style="width:${sp.Q}mm;height:${sp.Q}mm">${qrs}</div><div class="cd">${e(cd)}</div>`;
-return sp.land?`<div class="tem l" style="${st}"><div class="left">${q}</div><div class="right">${text}</div></div>`:`<div class="tem" style="${st}">${q}${text}</div>`}
-const temDoc=(d,sp,mode)=>`<!doctype html><html><head><meta charset="utf-8"><title>Tem ${e(d.tenTB||'')}</title><style>@page{size:${sp.W}mm ${sp.H}mm;margin:0}html,body{margin:0;padding:0;background:#fff}${TEM_CSS}.tem{page-break-after:avoid;break-inside:avoid}</style></head><body>${temMarkup(d,sp,mode)}<script>${temFit.toString()};temFit(document)<\/script></body></html>`;
+const q=`<div class="qr" style="width:${sp.Q}mm;height:${sp.Q}mm">${svg}</div><div class="cd">${e(cd)}</div>`;
+return{sp,N,html:sp.land?`<div class="tem l" style="${st}"><div class="left">${q}</div><div class="right">${text}</div></div>`:`<div class="tem" style="${st}">${q}${text}</div>`}}
+const temDoc=(d,W,H,mode,full)=>`<!doctype html><html><head><meta charset="utf-8"><title>Tem ${e(d.tenTB||'')}</title><style>@page{size:${W}mm ${H}mm;margin:0}html,body{margin:0;padding:0;background:#fff}${TEM_CSS}.tem{page-break-after:avoid;break-inside:avoid}</style></head><body>${temMarkup(d,W,H,mode,full).html}<script>${temFit.toString()};temFit(document)<\/script></body></html>`;
 function printHtml(html){const f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(f);
 f.onload=()=>{setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(x){toast('Không mở được hộp thoại in',1)}setTimeout(()=>f.remove(),60000)},400)};f.srcdoc=html}
 function showPrint(id){const d=S.devices.find(x=>x.id===id);if(!d)return;
 if(!d.qr){toast('Thiết bị này chưa có mã QR (đang đồng bộ). Hãy thử lại sau giây lát.',1);return}
 if(typeof qrcode==='undefined'){toast('Chưa tải được thư viện tạo mã QR',1);return}
-let size={w:50,h:75},mode='fix';try{const z=JSON.parse(localStorage.getItem('sc_tem_size')||'null');if(z&&z.w>=20&&z.h>=20)size=z}catch(x){}
+let size={w:50,h:75},mode='fix',full=false;try{const z=JSON.parse(localStorage.getItem('sc_tem_size')||'null');if(z&&z.w>=20&&z.h>=20)size={w:z.w,h:z.h}}catch(x){}
 let cust=!((size.w===50&&size.h===75)||(size.w===75&&size.h===50));const preset=()=>cust?'custom':(size.w===50?'50x75':'75x50');
-const draw=()=>{const sp=temSpec(size.w,size.h),K=Math.min(1.7,92/Math.max(sp.W,sp.H));$('pvbox').innerHTML=`<div class="pv"><div class="pvi" style="width:${(sp.W*K).toFixed(1)}mm;height:${(sp.H*K).toFixed(1)}mm;--k:${K.toFixed(3)}"><style>${TEM_CSS}</style>${temMarkup(d,sp,mode)}</div></div>`;temFit($('pvbox'));
-const m=/viewBox="0 0 (\d+)/.exec($('pvbox').innerHTML),mods=m?+m[1]-8:0;$('pl_warn').style.display=mode==='info'&&mods>73?'':'none';$('pl_mod').textContent=mode==='info'?`QR thông tin: ${mods}×${mods} ô`:''};
+const draw=()=>{const r=temMarkup(d,size.w,size.h,mode,full),sp=r.sp,K=Math.min(1.7,92/Math.max(sp.W,sp.H));
+$('pvbox').innerHTML=`<div class="pv"><div class="pvi" style="width:${(sp.W*K).toFixed(1)}mm;height:${(sp.H*K).toFixed(1)}mm;--k:${K.toFixed(3)}"><style>${TEM_CSS}</style>${r.html}</div></div>`;temFit($('pvbox'));
+const n=r.N-8,bytes=mode==='info'?new TextEncoder().encode(infoText(d,full)).length:0;
+$('pl_mod').textContent=`${mode==='info'?'QR thông tin':'QR cố định'}: ${n}×${n} ô · mỗi ô ≈ ${sp.m.toFixed(2)} mm${bytes?' · '+bytes+' byte':''}`;
+$('pl_warn').style.display=sp.m<0.4?'':'none';$('pl_cf').style.display=mode==='info'?'':'none';$('pl_dt').style.display=mode==='info'?'':'none';if(mode==='info')$('pl_txt').textContent=infoText(d,full)};
 open(`<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><h3 style="margin:0 0 4px;font-size:16px">In tem / tag thiết bị</h3><div class="mu">${e(d.tenTB)}${d.sku?' · SKU '+e(d.sku):''}</div></div><button class="ib x" data-close="1" title="Đóng">${IC.x}</button></div>
 <div class="fg" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-top:10px;align-items:end"><label>Khổ giấy<select id="pl_s"><option value="50x75">Dọc 50 × 75 mm</option><option value="75x50">Ngang 75 × 50 mm</option><option value="custom">Tùy chỉnh…</option></select></label>
 <label class="plc">Rộng (mm)<input id="pl_w" type="number" min="20" max="300" step="1"></label><label class="plc">Cao (mm)<input id="pl_h" type="number" min="20" max="300" step="1"></label>
-<label>Loại QR<select id="pl_m"><option value="fix">QR cố định (mở thông tin mới nhất)</option><option value="info">QR thông tin (nội dung tại lúc in)</option></select></label></div>
+<label>Loại QR<select id="pl_m"><option value="fix">QR cố định (mở thông tin mới nhất)</option><option value="info">QR thông tin (nội dung tại lúc in)</option></select></label>
+<label id="pl_cf">Nội dung QR thông tin<select id="pl_c"><option value="0">Gọn (khuyến nghị, dễ quét)</option><option value="1">Đầy đủ (QR dày hơn)</option></select></label></div>
 <div id="pvbox" style="text-align:center"></div><div class="mu" id="pl_mod" style="text-align:center"></div>
-<div id="pl_warn" class="mu" style="display:none;color:var(--wa);margin-top:6px">⚠ Nội dung dài nên QR khá dày. Nên dùng khổ tem lớn hơn hoặc rút gọn ghi chú / hạng mục để dễ quét.</div>
-<div class="mu" style="margin-top:8px"><b>In tem</b>: QR cố định, quét luôn ra thông tin mới nhất trên dashboard. <b>In thông tin</b>: QR chứa nội dung thiết bị tại thời điểm in (không cần mạng, không cập nhật về sau).<br>QR cố định trỏ tới: <span style="font-family:monospace;word-break:break-all">${e(scanUrl(d.qr))}</span></div>
-<div class="mu" style="margin-top:6px">Khi in: chọn đúng khổ giấy đã đặt, lề <b>Không</b>, tỷ lệ <b>100%</b>.</div>
+<div id="pl_warn" class="mu" style="display:none;color:var(--wa);margin-top:6px">⚠ Mỗi ô QR quá nhỏ (&lt; 0,4 mm) nên điện thoại khó quét. Hãy chọn nội dung "Gọn", dùng khổ tem lớn hơn hoặc rút gọn ghi chú / hạng mục.</div>
+<details id="pl_dt" style="margin-top:8px"><summary class="mu" style="cursor:pointer">Xem nội dung chứa trong QR thông tin</summary><pre id="pl_txt" style="white-space:pre-wrap;font-size:12px;margin:6px 0 0"></pre></details>
+<div class="mu" style="margin-top:8px"><b>In tem</b>: QR cố định, quét luôn ra thông tin mới nhất trên dashboard (cần mạng). <b>In thông tin</b>: QR chứa nội dung thiết bị tại thời điểm in (không cần mạng, không cập nhật về sau).<br>QR cố định trỏ tới: <span style="font-family:monospace;word-break:break-all">${e(scanUrl(d.qr))}</span></div>
+<div class="mu" style="margin-top:6px">Khi in: chọn đúng khổ giấy đã đặt, lề <b>Không</b>, tỷ lệ <b>100%</b>, độ nét cao nhất; <b>không</b> chọn "vừa trang / co giãn".</div>
 <div style="text-align:right;margin-top:12px"><button class="btn" data-close="1">Đóng</button> <button class="btn" id="pl_info">${IC.print}<span>In thông tin</span></button> <button class="btn p" id="pl_go">${IC.print}<span>In tem</span></button></div>`);
-const sync=()=>{$('pl_s').value=preset();document.querySelectorAll('.plc').forEach(x=>x.style.display=preset()==='custom'?'':'none');$('pl_w').value=size.w;$('pl_h').value=size.h;$('pl_m').value=mode};
+const sync=()=>{$('pl_s').value=preset();document.querySelectorAll('.plc').forEach(x=>x.style.display=preset()==='custom'?'':'none');$('pl_w').value=size.w;$('pl_h').value=size.h;$('pl_m').value=mode;$('pl_c').value=full?'1':'0'};
 const save=()=>{try{localStorage.setItem('sc_tem_size',JSON.stringify(size))}catch(x){}};
 $('pl_s').onchange=()=>{const v=$('pl_s').value;cust=v==='custom';if(v==='50x75')size={w:50,h:75};else if(v==='75x50')size={w:75,h:50};save();sync();draw()};
 const dim=()=>{const w=Math.round(+$('pl_w').value),h=Math.round(+$('pl_h').value);if(w>=20&&w<=300&&h>=20&&h<=300){size={w,h};save();draw()}};
 $('pl_w').oninput=dim;$('pl_h').oninput=dim;
-$('pl_m').onchange=()=>{mode=$('pl_m').value;draw()};
-const go=m=>{mode=m;sync();draw();const sp=temSpec(size.w,size.h);if(m==='info'&&!qrInfo(d)){toast('Nội dung quá dài để tạo QR thông tin',1);return}printHtml(temDoc(d,sp,m))};
+$('pl_m').onchange=()=>{mode=$('pl_m').value;draw()};$('pl_c').onchange=()=>{full=$('pl_c').value==='1';draw()};
+const go=m=>{mode=m;sync();draw();if(m==='info'&&!qrInfo(d,full)){toast('Nội dung quá dài để tạo QR thông tin',1);return}printHtml(temDoc(d,size.w,size.h,m,full))};
 $('pl_go').onclick=()=>go('fix');$('pl_info').onclick=()=>go('info');sync();draw()}
 
 /* ---- Quét QR: mở thông tin mới nhất của thiết bị ---- */
